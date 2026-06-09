@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>BoiTuze - AI Nutrition Coach</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#7B2FF7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+
+  #app{width:100%;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff;max-width:430px;margin:0 auto;overflow:hidden;position:relative;}
+
+  .screen{display:none;flex-direction:column;height:100%;overflow:hidden;}
+  .screen.active{display:flex;}
+
+  .scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:80px;}
+  .scroll-area::-webkit-scrollbar{display:none;}
+
+  /* COLORS */
+  :root{
+    --purple:#7B2FF7;
+    --purple-light:#F0E8FF;
+    --purple-mid:#9D5EFF;
+    --pink:#F72F8E;
+    --pink-light:#FFE8F4;
+    --teal:#1DD4A8;
+    --teal-light:#E0FDF7;
+    --orange:#FF6B35;
+    --orange-light:#FFF0EB;
+    --dark:#1A1A2E;
+    --gray:#6B7280;
+    --gray-light:#F8F9FA;
+    --border:#EBEBEB;
+  }
+
+  /* STATUS BAR */
+  .status-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 8px;font-size:12px;font-weight:600;color:#1A1A2E;flex-shrink:0;background:#fff;}
+
+  /* BOTTOM NAV */
+  .bottom-nav{display:flex;background:#fff;border-top:1px solid var(--border);padding:8px 0 max(8px, env(safe-area-inset-bottom));flex-shrink:0;position:relative;z-index:10;}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;}
+  .nav-icon{font-size:22px;color:#C4C4C4;}
+  .nav-label{font-size:10px;color:#C4C4C4;font-weight:500;}
+  .nav-item.active .nav-icon{color:var(--purple);}
+  .nav-item.active .nav-label{color:var(--purple);}
+  .nav-dot{width:4px;height:4px;border-radius:50%;background:var(--purple);margin:0 auto;margin-top:2px;display:none;}
+  .nav-item.active .nav-dot{display:block;}
+
+  /* HOME HEADER */
+  .home-header{background:var(--purple);padding:20px 20px 36px;color:#fff;flex-shrink:0;position:relative;overflow:hidden;}
+  .home-header::after{content:'';position:absolute;bottom:-20px;left:0;right:0;height:40px;background:#fff;border-radius:50%;width:110%;margin-left:-5%;}
+  .header-row{display:flex;justify-content:space-between;align-items:flex-start;}
+  .header-greeting{font-size:13px;opacity:0.8;margin-bottom:2px;}
+  .header-name{font-size:22px;font-weight:700;}
+  .avatar-circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;border:2px solid rgba(255,255,255,0.4);}
+  .streak-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .streak-badge{background:rgba(255,255,255,0.2);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;}
+  .xp-badge{background:rgba(255,213,0,0.25);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;color:#FFE066;}
+
+  /* CARDS */
+  .card{background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;margin:0 16px 12px;}
+  .card-title{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:12px;}
+
+  /* CALORIE RING */
+  .ring-section{display:flex;align-items:center;gap:16px;background:var(--purple-light);border-radius:20px;padding:16px;margin:20px 16px 12px;}
+  .ring-wrap{width:84px;height:84px;flex-shrink:0;position:relative;}
+  .ring-wrap svg{width:84px;height:84px;}
+  .ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+  .ring-kcal{font-size:15px;font-weight:800;color:var(--purple);}
+  .ring-sub{font-size:9px;color:var(--gray);margin-top:1px;}
+  .macro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;}
+  .macro-box{border-radius:12px;padding:8px 6px;text-align:center;}
+  .macro-val{font-size:14px;font-weight:800;}
+  .macro-lbl{font-size:9px;font-weight:600;opacity:0.75;margin-top:1px;}
+  .m-carb{background:#F0E8FF;color:#6A1FD0;}
+  .m-prot{background:#E0FDF7;color:#0B8A6E;}
+  .m-fat{background:#FFF0EB;color:#C44B1A;}
+
+  /* HABITS */
+  .habit-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F5F5F5;cursor:pointer;}
+  .habit-row:last-child{border-bottom:none;}
+  .habit-check{width:24px;height:24px;border-radius:50%;border:2px solid #DDD;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;}
+  .habit-check.done{background:var(--teal);border-color:var(--teal);}
+  .habit-check .ti{font-size:13px;color:#fff;}
+  .habit-text{flex:1;font-size:13px;color:var(--dark);line-height:1.3;}
+  .habit-xp{font-size:11px;font-weight:700;color:var(--teal);background:var(--teal-light);padding:3px 8px;border-radius:10px;}
+
+  /* AI CHIP */
+  .ai-chip{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#F0E8FF,#FFE8F4);border-radius:16px;padding:10px 14px;margin:4px 16px 0;cursor:pointer;border:1px solid rgba(123,47,247,0.15);}
+  .ai-chip-icon{width:28px;height:28px;border-radius:8px;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .ai-chip-text{flex:1;font-size:12px;color:#5B1FC8;font-weight:500;line-height:1.3;}
+  .ai-chip-arrow{font-size:16px;color:var(--purple-mid);}
+
+  /* INSIGHT */
+  .insight{border-radius:16px;padding:12px 14px;margin:0 16px 12px;display:flex;gap:10px;align-items:flex-start;}
+  .insight-icon-box{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;}
+  .insight-body{flex:1;}
+  .insight-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+  .insight-desc{font-size:12px;line-height:1.5;}
+
+  /* MEALS */
+  .meal-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F5F5F5;cursor:pointer;}
+  .meal-row:last-child{border-bottom:none;}
+  .meal-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+  .meal-info{flex:1;}
+  .meal-name{font-size:13px;font-weight:600;color:var(--dark);}
+  .meal-desc{font-size:11px;color:var(--gray);margin-top:2px;}
+  .meal-kcal{font-size:12px;font-weight:700;color:var(--purple);}
+
+  /* DAY STRIP */
+  .day-strip{display:flex;gap:6px;padding:0 16px;overflow-x:auto;margin-bottom:12px;}
+  .day-strip::-webkit-scrollbar{display:none;}
+  .day-pill{flex-shrink:0;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;}
+  .day-pill.active{background:var(--purple);color:#fff;}
+  .day-pill.inactive{background:var(--purple-light);color:var(--purple);}
+
+  /* SPECIALISTS */
+  .spec-header{background:var(--dark);padding:20px 20px 36px;color:#fff;flex-shrink:0;position:relative;overflow:hidden;}
+  .spec-header::after{content:'';position:absolute;bottom:-20px;left:0;right:0;height:40px;background:#fff;border-radius:50%;width:110%;margin-left:-5%;}
+  .spec-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;border:1px solid var(--border);margin:0 16px 10px;cursor:pointer;background:#fff;}
+  .spec-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;}
+  .spec-info{flex:1;}
+  .spec-name{font-size:14px;font-weight:700;color:var(--dark);}
+  .spec-role{font-size:11px;color:var(--gray);margin-top:1px;}
+  .spec-price{font-size:12px;font-weight:700;color:var(--purple);margin-top:3px;}
+  .spec-stars{font-size:11px;color:#F59E0B;}
+  .book-btn{background:var(--purple);color:#fff;border:none;border-radius:20px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .book-btn:active{opacity:0.8;}
+
+  /* PREMIUM */
+  .prem-header{background:var(--dark);padding:30px 20px 36px;color:#fff;flex-shrink:0;position:relative;overflow:hidden;text-align:center;}
+  .prem-header::after{content:'';position:absolute;bottom:-20px;left:0;right:0;height:40px;background:#F8F9FA;border-radius:50%;width:110%;margin-left:-5%;}
+  .plan-card{border-radius:20px;padding:18px;margin:0 16px 12px;cursor:pointer;border:2px solid transparent;}
+  .plan-card.featured{border-color:var(--purple);}
+  .plan-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+  .plan-name{font-size:16px;font-weight:800;}
+  .plan-price{font-size:26px;font-weight:800;}
+  .plan-period{font-size:12px;font-weight:400;}
+  .plan-badge{font-size:10px;font-weight:700;border-radius:8px;padding:3px 10px;}
+  .plan-features{font-size:12px;line-height:1.8;margin-top:8px;}
+  .plan-features li{list-style:none;padding-left:16px;position:relative;}
+  .plan-features li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:0.6;}
+  .p-monthly{background:#F0E8FF;color:#5B1FC8;}
+  .p-quarterly{background:#E0FDF7;color:#0B7A60;}
+  .p-semi{background:#FFF0EB;color:#B84519;}
+  .cta-btn{background:var(--purple);color:#fff;border:none;border-radius:16px;padding:16px;font-size:16px;font-weight:700;width:calc(100% - 32px);margin:0 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .cta-btn:active{opacity:0.85;}
+  .payment-row{display:flex;justify-content:center;gap:12px;margin:12px 16px;flex-wrap:wrap;}
+  .pay-badge{background:#fff;border:1px solid var(--border);border-radius:8px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--dark);}
+
+  /* CHAT SCREEN */
+  .chat-header{background:#fff;border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+  .chat-avatar{width:38px;height:38px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .chat-avatar .ti{color:#fff;font-size:18px;}
+  .chat-name{font-size:15px;font-weight:700;color:var(--dark);}
+  .chat-status{font-size:11px;color:var(--teal);font-weight:600;display:flex;align-items:center;gap:4px;}
+  .chat-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--teal);}
+  .chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;}
+  .chat-messages::-webkit-scrollbar{display:none;}
+  .msg{max-width:78%;word-break:break-word;}
+  .msg-ai{align-self:flex-start;}
+  .msg-user{align-self:flex-end;}
+  .bubble{padding:10px 14px;border-radius:18px;font-size:13px;line-height:1.5;}
+  .bubble-ai{background:var(--gray-light);color:var(--dark);border-radius:18px 18px 18px 4px;}
+  .bubble-user{background:var(--purple);color:#fff;border-radius:18px 18px 4px 18px;}
+  .msg-time{font-size:10px;color:#B0B0B0;margin-top:3px;padding:0 4px;}
+  .msg-ai .msg-time{text-align:left;}
+  .msg-user .msg-time{text-align:right;}
+  .typing-bubble{display:flex;align-items:center;gap:4px;padding:12px 16px;background:var(--gray-light);border-radius:18px 18px 18px 4px;width:60px;}
+  .typing-dot{width:6px;height:6px;border-radius:50%;background:#999;animation:blink 1.2s infinite;}
+  .typing-dot:nth-child(2){animation-delay:0.2s;}
+  .typing-dot:nth-child(3){animation-delay:0.4s;}
+  @keyframes blink{0%,80%,100%{opacity:0.2;}40%{opacity:1;}}
+  .chat-input-row{display:flex;align-items:flex-end;gap:8px;padding:10px 16px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:#fff;flex-shrink:0;}
+  .chat-input{flex:1;border:1.5px solid var(--border);border-radius:22px;padding:10px 14px;font-size:14px;outline:none;resize:none;max-height:100px;overflow-y:auto;font-family:inherit;}
+  .chat-input:focus{border-color:var(--purple);}
+  .send-btn{width:40px;height:40px;border-radius:50%;background:var(--purple);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+  .send-btn:active{opacity:0.8;}
+  .send-btn .ti{color:#fff;font-size:18px;}
+  .quick-chips{display:flex;gap:6px;padding:0 16px 8px;overflow-x:auto;flex-shrink:0;}
+  .quick-chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;background:var(--purple-light);color:var(--purple);border:none;border-radius:16px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;}
+  .chip:active{opacity:0.7;}
+
+  .section-label{font-size:13px;font-weight:700;color:var(--dark);padding:8px 16px 4px;}
+
+  /* LOGO */
+  .logo-mark{width:52px;height:52px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;}
+  .logo-text-wrap{text-align:left;}
+
+  /* SPLASH / ONBOARDING */
+  #screen-splash{background:var(--purple);justify-content:center;align-items:center;text-align:center;gap:16px;}
+  .splash-logo-wrap{width:90px;height:90px;background:rgba(255,255,255,0.15);border-radius:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;}
+  .splash-title{font-size:32px;font-weight:800;color:#fff;letter-spacing:-0.5px;}
+  .splash-sub{font-size:14px;color:rgba(255,255,255,0.75);max-width:260px;}
+  .splash-btn{background:#fff;color:var(--purple);border:none;border-radius:16px;padding:16px 40px;font-size:16px;font-weight:800;cursor:pointer;margin-top:8px;}
+
+  .tag-purple{background:var(--purple-light);color:var(--purple);border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;display:inline-block;}
+  .tag-teal{background:var(--teal-light);color:#0B7A60;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;display:inline-block;}
+  .tag-pink{background:var(--pink-light);color:#B8195E;border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;display:inline-block;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SPLASH -->
+  <div class="screen active" id="screen-splash">
+    <div class="splash-logo-wrap">
+      <svg width="54" height="54" viewBox="0 0 54 54" fill="none">
+        <rect width="54" height="54" rx="16" fill="rgba(255,255,255,0.1)"/>
+        <circle cx="27" cy="18" r="7" fill="white" opacity="0.9"/>
+        <path d="M13 42 C13 30 20 24 27 22 C34 24 41 30 41 42" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M17 38 C17 30 21.5 27 27 26 C32.5 27 37 30 37 38" stroke="white" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.5"/>
+        <circle cx="20" cy="44" r="3" fill="rgba(255,255,255,0.7)"/>
+        <circle cx="27" cy="46" r="3" fill="rgba(255,255,255,0.7)"/>
+        <circle cx="34" cy="44" r="3" fill="rgba(255,255,255,0.7)"/>
+      </svg>
+    </div>
+    <div class="splash-title">BoiTuze</div>
+    <div class="splash-sub">Your AI nutrition coach — built for women in Kazakhstan</div>
+    <button class="splash-btn" onclick="goTo('home')">Get started</button>
+    <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:-4px;">Free to use &bull; No card required</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen" id="screen-home">
+    <div class="status-bar"><span style="font-size:13px;font-weight:700;">9:41</span><div style="display:flex;gap:6px;align-items:center;"><i class="ti ti-wifi" style="font-size:14px;"></i><i class="ti ti-battery" style="font-size:14px;"></i></div></div>
+    <div class="home-header">
+      <div class="header-row">
+        <div>
+          <div class="header-greeting">Good morning</div>
+          <div class="header-name">Malika</div>
+        </div>
+        <div class="avatar-circle">M</div>
+      </div>
+      <div class="streak-row">
+        <div class="streak-badge"><i class="ti ti-flame" style="font-size:14px;color:#FFB347;"></i> 7-day streak</div>
+        <div class="xp-badge"><i class="ti ti-star" style="font-size:12px;"></i> 320 XP</div>
+      </div>
+    </div>
+
+    <div class="scroll-area">
+      <div class="ai-chip" onclick="goTo('chat')">
+        <div class="ai-chip-icon"><i class="ti ti-sparkles" style="font-size:14px;color:#fff;"></i></div>
+        <div class="ai-chip-text">AI insight: luteal phase — boost iron intake today</div>
+        <i class="ti ti-chevron-right ai-chip-arrow"></i>
+      </div>
+
+      <div class="ring-section">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 84 84">
+            <circle cx="42" cy="42" r="34" fill="none" stroke="#DDD0FF" stroke-width="9"/>
+            <circle cx="42" cy="42" r="34" fill="none" stroke="#7B2FF7" stroke-width="9"
+              stroke-dasharray="134 200" stroke-linecap="round" transform="rotate(-90 42 42)"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-kcal">1430</div>
+            <div class="ring-sub">/ 1800 kcal</div>
+          </div>
+        </div>
+        <div class="macro-grid">
+          <div class="macro-box m-carb"><div class="macro-val">148g</div><div class="macro-lbl">Carbs</div></div>
+          <div class="macro-box m-prot"><div class="macro-val">62g</div><div class="macro-lbl">Protein</div></div>
+          <div class="macro-box m-fat"><div class="macro-val">45g</div><div class="macro-lbl">Fat</div></div>
+          <div class="macro-box" style="background:#FFE8F4;color:#B8195E;grid-column:span 3;"><div class="macro-val">3 habits done</div><div class="macro-lbl">of 5 today</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Today's micro-habits</div>
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check done"><i class="ti ti-check"></i></div>
+          <div class="habit-text">Drink 2 glasses of water before breakfast</div>
+          <div class="habit-xp">+10 XP</div>
+        </div>
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check done"><i class="ti ti-check"></i></div>
+          <div class="habit-text">Eat iron-rich lunch — spinach or beef</div>
+          <div class="habit-xp">+15 XP</div>
+        </div>
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check done"><i class="ti ti-check"></i></div>
+          <div class="habit-text">No sugar after 7pm — try dark chocolate</div>
+          <div class="habit-xp">+10 XP</div>
+        </div>
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check"><i class="ti ti-check"></i></div>
+          <div class="habit-text">10-min mindful eating for dinner</div>
+          <div class="habit-xp">+10 XP</div>
+        </div>
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check"><i class="ti ti-check"></i></div>
+          <div class="habit-text">Evening magnesium supplement with water</div>
+          <div class="habit-xp">+5 XP</div>
+        </div>
+      </div>
+
+      <div class="insight" style="background:#F0E8FF;">
+        <div class="insight-icon-box" style="background:var(--purple);"><i class="ti ti-heart-rate-monitor" style="font-size:18px;color:#fff;"></i></div>
+        <div class="insight-body">
+          <div class="insight-title" style="color:#5B1FC8;">Cycle insight</div>
+          <div class="insight-desc" style="color:#5B1FC8;">Luteal phase detected. Magnesium and B6 foods ease PMS. Try pumpkin seeds, bananas, and leafy greens today.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick log</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div onclick="goTo('plan')" style="background:var(--purple-light);border-radius:14px;padding:14px;cursor:pointer;text-align:center;">
+            <i class="ti ti-pencil" style="font-size:22px;color:var(--purple);"></i>
+            <div style="font-size:12px;font-weight:700;color:var(--purple);margin-top:5px;">Log meal</div>
+          </div>
+          <div onclick="goTo('chat')" style="background:var(--teal-light);border-radius:14px;padding:14px;cursor:pointer;text-align:center;">
+            <i class="ti ti-message-circle" style="font-size:22px;color:#0B7A60;"></i>
+            <div style="font-size:12px;font-weight:700;color:#0B7A60;margin-top:5px;">Ask AI</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item active" onclick="goTo('home')"><i class="ti ti-home nav-icon"></i><div class="nav-label">Home</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('plan')"><i class="ti ti-calendar nav-icon"></i><div class="nav-label">My Plan</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('chat')"><i class="ti ti-message-circle nav-icon"></i><div class="nav-label">AI Chat</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('specialists')"><i class="ti ti-stethoscope nav-icon"></i><div class="nav-label">Specialists</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('premium')"><i class="ti ti-star nav-icon"></i><div class="nav-label">Premium</div><div class="nav-dot"></div></div>
+    </div>
+  </div>
+
+  <!-- PLAN -->
+  <div class="screen" id="screen-plan">
+    <div class="status-bar"><span style="font-size:13px;font-weight:700;">9:41</span><div style="display:flex;gap:6px;align-items:center;"><i class="ti ti-wifi" style="font-size:14px;"></i><i class="ti ti-battery" style="font-size:14px;"></i></div></div>
+    <div style="padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);flex-shrink:0;">
+      <div>
+        <div style="font-size:18px;font-weight:800;color:var(--dark);">My 7-day plan</div>
+        <div style="font-size:12px;color:var(--gray);margin-top:1px;">Personalized for luteal phase</div>
+      </div>
+      <div class="tag-purple">AI plan</div>
+    </div>
+
+    <div class="day-strip" style="padding:12px 16px 0;overflow-x:auto;display:flex;gap:6px;flex-shrink:0;">
+      <div class="day-pill active">Mon</div>
+      <div class="day-pill inactive">Tue</div>
+      <div class="day-pill inactive">Wed</div>
+      <div class="day-pill inactive">Thu</div>
+      <div class="day-pill inactive">Fri</div>
+      <div class="day-pill inactive">Sat</div>
+      <div class="day-pill inactive">Sun</div>
+    </div>
+
+    <div class="scroll-area" style="padding-top:12px;">
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Breakfast &bull; 7:30 AM</span><span style="color:var(--purple);font-size:11px;">520 kcal</span></div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#F0E8FF;">&#129371;</div>
+          <div class="meal-info">
+            <div class="meal-name">Oatmeal with dried apricots</div>
+            <div class="meal-desc">Iron boost &bull; high fibre</div>
+          </div>
+          <div class="meal-kcal">340 kcal</div>
+        </div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#E0FDF7;">&#129815;</div>
+          <div class="meal-info">
+            <div class="meal-name">Berry protein smoothie</div>
+            <div class="meal-desc">Antioxidants &bull; vitamin C</div>
+          </div>
+          <div class="meal-kcal">180 kcal</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Lunch &bull; 12:30 PM</span><span style="color:var(--purple);font-size:11px;">650 kcal</span></div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#FFF0EB;">&#127837;</div>
+          <div class="meal-info">
+            <div class="meal-name">Beshbarmak (light version)</div>
+            <div class="meal-desc">Traditional &bull; protein-rich</div>
+          </div>
+          <div class="meal-kcal">520 kcal</div>
+        </div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#E0FDF7;">&#129367;</div>
+          <div class="meal-info">
+            <div class="meal-name">Spinach and beet salad</div>
+            <div class="meal-desc">Iron + folate &bull; low cal</div>
+          </div>
+          <div class="meal-kcal">130 kcal</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Snack &bull; 4:00 PM</span><span style="color:var(--purple);font-size:11px;">180 kcal</span></div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#F0E8FF;">&#129464;</div>
+          <div class="meal-info">
+            <div class="meal-name">Kurt with apple slices</div>
+            <div class="meal-desc">Traditional &bull; calcium-rich</div>
+          </div>
+          <div class="meal-kcal">180 kcal</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;"><span>Dinner &bull; 7:00 PM</span><span style="color:var(--purple);font-size:11px;">450 kcal</span></div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#FFF0EB;">&#129955;</div>
+          <div class="meal-info">
+            <div class="meal-name">Manty with vegetables</div>
+            <div class="meal-desc">Light &bull; sleep-friendly</div>
+          </div>
+          <div class="meal-kcal">390 kcal</div>
+        </div>
+        <div class="meal-row">
+          <div class="meal-icon" style="background:#E0FDF7;">&#127815;</div>
+          <div class="meal-info">
+            <div class="meal-name">Herbal tea with honey</div>
+            <div class="meal-desc">Calming &bull; magnesium</div>
+          </div>
+          <div class="meal-kcal">60 kcal</div>
+        </div>
+      </div>
+
+      <div style="margin:0 16px 12px;padding:12px 14px;background:var(--teal-light);border-radius:16px;display:flex;align-items:center;gap:10px;">
+        <i class="ti ti-info-circle" style="font-size:20px;color:#0B7A60;flex-shrink:0;"></i>
+        <div style="font-size:12px;color:#0B7A60;line-height:1.5;">Smart substitution: Can't find beshbarmak? Try buckwheat with chicken — same protein profile, available at Magnum or Small.</div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="goTo('home')"><i class="ti ti-home nav-icon"></i><div class="nav-label">Home</div><div class="nav-dot"></div></div>
+      <div class="nav-item active" onclick="goTo('plan')"><i class="ti ti-calendar nav-icon"></i><div class="nav-label">My Plan</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('chat')"><i class="ti ti-message-circle nav-icon"></i><div class="nav-label">AI Chat</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('specialists')"><i class="ti ti-stethoscope nav-icon"></i><div class="nav-label">Specialists</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('premium')"><i class="ti ti-star nav-icon"></i><div class="nav-label">Premium</div><div class="nav-dot"></div></div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="screen-chat" style="background:#FAFAFA;">
+    <div class="status-bar" style="background:#fff;"><span style="font-size:13px;font-weight:700;">9:41</span><div style="display:flex;gap:6px;align-items:center;"><i class="ti ti-wifi" style="font-size:14px;"></i><i class="ti ti-battery" style="font-size:14px;"></i></div></div>
+    <div class="chat-header">
+      <div class="chat-avatar"><i class="ti ti-brain"></i></div>
+      <div>
+        <div class="chat-name">BoiTuze AI</div>
+        <div class="chat-status">Online now</div>
+      </div>
+      <div style="margin-left:auto;"><i class="ti ti-dots-vertical" style="font-size:20px;color:var(--gray);cursor:pointer;"></i></div>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg msg-ai">
+        <div class="bubble bubble-ai">Hi Malika! I am your BoiTuze nutrition AI. I analyzed your profile — you are in your luteal phase and could use more iron and magnesium today. How can I help you?</div>
+        <div class="msg-time">9:30 AM</div>
+      </div>
+      <div class="msg msg-user">
+        <div class="bubble bubble-user">What should I eat for lunch today?</div>
+        <div class="msg-time">9:31 AM</div>
+      </div>
+      <div class="msg msg-ai">
+        <div class="bubble bubble-ai">For your luteal phase I recommend a protein and iron-rich lunch. Try beshbarmak (lighter version) with a spinach salad. The iron in beef helps with PMS fatigue, and spinach adds folate. Calorie estimate: around 650 kcal. Want me to add this to your plan?</div>
+        <div class="msg-time">9:31 AM</div>
+      </div>
+    </div>
+
+    <div class="quick-chips">
+      <button class="chip" onclick="quickMsg('What vitamins am I missing?')">Vitamins check</button>
+      <button class="chip" onclick="quickMsg('Give me a snack idea under 200 kcal')">Quick snack</button>
+      <button class="chip" onclick="quickMsg('How many calories did I have today?')">Today calories</button>
+      <button class="chip" onclick="quickMsg('I have cravings — what should I eat?')">Cravings help</button>
+    </div>
+
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chat-input" placeholder="Ask anything about nutrition..." rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="sendChat()" aria-label="Send message"><i class="ti ti-send"></i></button>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="goTo('home')"><i class="ti ti-home nav-icon"></i><div class="nav-label">Home</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('plan')"><i class="ti ti-calendar nav-icon"></i><div class="nav-label">My Plan</div><div class="nav-dot"></div></div>
+      <div class="nav-item active" onclick="goTo('chat')"><i class="ti ti-message-circle nav-icon"></i><div class="nav-label">AI Chat</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('specialists')"><i class="ti ti-stethoscope nav-icon"></i><div class="nav-label">Specialists</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('premium')"><i class="ti ti-star nav-icon"></i><div class="nav-label">Premium</div><div class="nav-dot"></div></div>
+    </div>
+  </div>
+
+  <!-- SPECIALISTS -->
+  <div class="screen" id="screen-specialists">
+    <div class="status-bar"><span style="font-size:13px;font-weight:700;">9:41</span><div style="display:flex;gap:6px;align-items:center;"><i class="ti ti-wifi" style="font-size:14px;"></i><i class="ti ti-battery" style="font-size:14px;"></i></div></div>
+    <div class="spec-header">
+      <div style="font-size:13px;opacity:0.7;margin-bottom:4px;">Human support</div>
+      <div style="font-size:22px;font-weight:800;">Book a specialist</div>
+      <div style="font-size:12px;opacity:0.65;margin-top:6px;">AI detected emotional eating — a psychologist may help</div>
+    </div>
+
+    <div class="scroll-area" style="padding-top:16px;background:#F8F9FA;">
+      <div style="margin:0 16px 6px;padding:10px 14px;background:#F0E8FF;border-radius:14px;display:flex;align-items:center;gap:10px;">
+        <i class="ti ti-sparkles" style="font-size:18px;color:var(--purple);flex-shrink:0;"></i>
+        <div style="font-size:12px;color:#5B1FC8;line-height:1.4;">Based on your last 7 days, a psychologist session could help manage stress-triggered cravings.</div>
+      </div>
+
+      <div class="section-label" style="padding-top:14px;">Available specialists</div>
+
+      <div class="spec-card">
+        <div class="spec-avatar" style="background:#F0E8FF;color:#5B1FC8;">AA</div>
+        <div class="spec-info">
+          <div class="spec-name">Assel Auezhanova</div>
+          <div class="spec-stars"><i class="ti ti-star-filled" style="font-size:11px;"></i> 4.9 &bull; Psychologist</div>
+          <div style="font-size:11px;color:var(--gray);">Online video &bull; 50 min</div>
+          <div class="spec-price">15,000 KZT</div>
+        </div>
+        <button class="book-btn" onclick="bookSpecialist('Assel Auezhanova')">Book</button>
+      </div>
+
+      <div class="spec-card">
+        <div class="spec-avatar" style="background:#E0FDF7;color:#0B7A60;">VC</div>
+        <div class="spec-info">
+          <div class="spec-name">Valentina Chumudova</div>
+          <div class="spec-stars"><i class="ti ti-star-filled" style="font-size:11px;"></i> 5.0 &bull; Nutritionist</div>
+          <div style="font-size:11px;color:var(--gray);">Online video &bull; 30 min</div>
+          <div class="spec-price">17,300 KZT</div>
+        </div>
+        <button class="book-btn" onclick="bookSpecialist('Valentina Chumudova')">Book</button>
+      </div>
+
+      <div class="spec-card">
+        <div class="spec-avatar" style="background:#FFF0EB;color:#B84519;">GN</div>
+        <div class="spec-info">
+          <div class="spec-name">Gulzhan Nurlanova</div>
+          <div class="spec-stars"><i class="ti ti-star-filled" style="font-size:11px;"></i> 4.8 &bull; Endocrinologist</div>
+          <div style="font-size:11px;color:var(--gray);">Online video &bull; 40 min</div>
+          <div class="spec-price">13,000 KZT</div>
+        </div>
+        <button class="book-btn" onclick="bookSpecialist('Gulzhan Nurlanova')">Book</button>
+      </div>
+
+      <div style="margin:4px 16px 16px;background:#fff;border-radius:14px;padding:12px 14px;border:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--gray);line-height:1.6;">
+          <div style="font-weight:700;color:var(--dark);margin-bottom:4px;font-size:12px;">How it works</div>
+          1. Book a session — 15% platform fee applies<br>
+          2. Pay with Kaspi Pay, Halyk, Apple Pay or Google Pay<br>
+          3. Join your specialist via secure video call<br>
+          4. Free cancellation up to 24 hours before
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="goTo('home')"><i class="ti ti-home nav-icon"></i><div class="nav-label">Home</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('plan')"><i class="ti ti-calendar nav-icon"></i><div class="nav-label">My Plan</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('chat')"><i class="ti ti-message-circle nav-icon"></i><div class="nav-label">AI Chat</div><div class="nav-dot"></div></div>
+      <div class="nav-item active" onclick="goTo('specialists')"><i class="ti ti-stethoscope nav-icon"></i><div class="nav-label">Specialists</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('premium')"><i class="ti ti-star nav-icon"></i><div class="nav-label">Premium</div><div class="nav-dot"></div></div>
+    </div>
+  </div>
+
+  <!-- PREMIUM -->
+  <div class="screen" id="screen-premium">
+    <div class="status-bar"><span style="font-size:13px;font-weight:700;">9:41</span><div style="display:flex;gap:6px;align-items:center;"><i class="ti ti-wifi" style="font-size:14px;"></i><i class="ti ti-battery" style="font-size:14px;"></i></div></div>
+    <div class="prem-header">
+      <div style="width:56px;height:56px;background:rgba(255,255,255,0.15);border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+        <i class="ti ti-crown" style="font-size:28px;color:#FFE066;"></i>
+      </div>
+      <div style="font-size:22px;font-weight:800;margin-bottom:6px;">Go Premium</div>
+      <div style="font-size:13px;opacity:0.75;">Personalized plans, cycle nutrition, smart substitutions</div>
+    </div>
+
+    <div class="scroll-area" style="background:#F8F9FA;padding-top:16px;">
+      <div style="position:relative;">
+        <div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--purple);color:#fff;border-radius:20px;padding:4px 16px;font-size:11px;font-weight:800;white-space:nowrap;z-index:2;">Most popular</div>
+        <div class="plan-card featured" style="background:#F0E8FF;margin-top:16px;">
+          <div class="plan-top">
+            <div>
+              <div class="plan-name" style="color:#5B1FC8;">Monthly</div>
+              <div style="font-size:11px;color:#7B40C8;margin-top:2px;">Best for trying out</div>
+            </div>
+            <div>
+              <div class="plan-price" style="color:#5B1FC8;">3,990 <span class="plan-period" style="color:#7B40C8;">KZT/mo</span></div>
+            </div>
+          </div>
+          <ul class="plan-features" style="color:#5B1FC8;">
+            <li>Personalized 30-day nutrition plan</li>
+            <li>Cycle-aware meal adjustments</li>
+            <li>Smart Kazakh food substitutions</li>
+            <li>Weekly and monthly insights</li>
+            <li>Emotional eating tracker</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card" style="background:#E0FDF7;">
+        <div class="plan-top">
+          <div>
+            <div class="plan-name" style="color:#0B7A60;">3 months</div>
+            <div style="font-size:11px;color:#1D9E75;margin-top:2px;">Every 3 months</div>
+          </div>
+          <div>
+            <div class="plan-price" style="color:#0B7A60;">9,990 <span class="plan-period" style="color:#1D9E75;">KZT</span></div>
+            <div class="plan-badge" style="background:#0B7A60;color:#fff;text-align:right;float:right;">Save 16.5%</div>
+          </div>
+        </div>
+        <ul class="plan-features" style="color:#0B7A60;">
+          <li>All monthly features included</li>
+          <li>Priority specialist booking</li>
+          <li>Nutrition audit report</li>
+        </ul>
+      </div>
+
+      <div class="plan-card" style="background:#FFF0EB;">
+        <div class="plan-top">
+          <div>
+            <div class="plan-name" style="color:#B84519;">6 months</div>
+            <div style="font-size:11px;color:#C44B1A;margin-top:2px;">Every 6 months</div>
+          </div>
+          <div>
+            <div class="plan-price" style="color:#B84519;">20,790 <span class="plan-period" style="color:#C44B1A;">KZT</span></div>
+            <div class="plan-badge" style="background:#B84519;color:#fff;text-align:right;float:right;">Save 12.3%</div>
+          </div>
+        </div>
+        <ul class="plan-features" style="color:#B84519;">
+          <li>All features unlocked</li>
+          <li>Unlimited specialist bookings</li>
+          <li>B2B corporate wellness access</li>
+        </ul>
+      </div>
+
+      <button class="cta-btn" onclick="upgradeTap()">
+        <i class="ti ti-crown" style="font-size:18px;"></i>
+        Start with Monthly — 3,990 KZT
+      </button>
+
+      <div class="payment-row">
+        <div class="pay-badge">Kaspi Pay</div>
+        <div class="pay-badge">Halyk Bank</div>
+        <div class="pay-badge">Apple Pay</div>
+        <div class="pay-badge">Google Pay</div>
+      </div>
+
+      <div style="text-align:center;font-size:11px;color:var(--gray);padding:0 20px 8px;line-height:1.6;">
+        Cancel anytime. Full refund within 5 days. Your data stays in Kazakhstan (Law No. 94-V).
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="goTo('home')"><i class="ti ti-home nav-icon"></i><div class="nav-label">Home</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('plan')"><i class="ti ti-calendar nav-icon"></i><div class="nav-label">My Plan</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('chat')"><i class="ti ti-message-circle nav-icon"></i><div class="nav-label">AI Chat</div><div class="nav-dot"></div></div>
+      <div class="nav-item" onclick="goTo('specialists')"><i class="ti ti-stethoscope nav-icon"></i><div class="nav-label">Specialists</div><div class="nav-dot"></div></div>
+      <div class="nav-item active" onclick="goTo('premium')"><i class="ti ti-star nav-icon"></i><div class="nav-label">Premium</div><div class="nav-dot"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOOKING MODAL OVERLAY -->
+<div id="booking-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:flex-end;justify-content:center;">
+  <div id="booking-sheet" style="background:#fff;width:100%;max-width:430px;border-radius:24px 24px 0 0;padding:24px 20px max(24px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform 0.3s ease;">
+    <div style="width:40px;height:4px;background:#E5E5E5;border-radius:2px;margin:0 auto 20px;"></div>
+    <div style="font-size:18px;font-weight:800;color:var(--dark);margin-bottom:4px;" id="sheet-name">Book session</div>
+    <div style="font-size:13px;color:var(--gray);margin-bottom:20px;" id="sheet-role">Choose your time</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+      <div onclick="selectTime(this,'Today 2:00 PM')" style="border:1.5px solid var(--border);border-radius:12px;padding:12px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--dark);">Today 2:00 PM</div>
+      <div onclick="selectTime(this,'Today 4:30 PM')" style="border:1.5px solid var(--border);border-radius:12px;padding:12px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--dark);">Today 4:30 PM</div>
+      <div onclick="selectTime(this,'Tomorrow 10:00 AM')" style="border:1.5px solid var(--border);border-radius:12px;padding:12px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--dark);">Tomorrow 10:00 AM</div>
+      <div onclick="selectTime(this,'Tomorrow 3:00 PM')" style="border:1.5px solid var(--border);border-radius:12px;padding:12px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--dark);">Tomorrow 3:00 PM</div>
+    </div>
+    <button id="confirm-btn" style="width:100%;background:var(--purple);color:#fff;border:none;border-radius:14px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;opacity:0.4;" disabled onclick="confirmBooking()">Confirm booking</button>
+    <button onclick="closeBooking()" style="width:100%;background:none;border:none;color:var(--gray);font-size:14px;margin-top:10px;cursor:pointer;padding:8px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+var currentScreen = 'splash';
+var selectedTime = null;
+var currentSpecialist = '';
+var isTyping = false;
+
+var aiResponses = {
+  default: [
+    "Great question! Based on your current phase and nutrition logs, I recommend focusing on iron-rich foods today. Spinach, red meat, and lentils are all excellent choices available at local markets.",
+    "I analyzed your eating patterns this week. You are doing well with protein, but could use more magnesium. Try adding pumpkin seeds or dark chocolate as a snack — both are available at Magnum.",
+    "Your calorie goal for today is 1,800 kcal. You have consumed about 1,430 kcal so far. You have room for a balanced dinner — I suggest manty with vegetables for about 390 kcal.",
+    "For your luteal phase, reducing caffeine and increasing complex carbs can help with mood stability. Try swapping your afternoon coffee for herbal tea with honey.",
+    "I can see you are close to your weekly streak goal! Keep it up — 3 more days and you earn the Iron Warrior badge and 150 bonus XP."
+  ]
+};
+
+var responseIndex = 0;
+
+function goTo(screen) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById('screen-' + screen).classList.add('active');
+  currentScreen = screen;
+}
+
+function toggleHabit(el) {
+  var check = el.querySelector('.habit-check');
+  check.classList.toggle('done');
+}
+
+function bookSpecialist(name) {
+  currentSpecialist = name;
+  var roles = {
+    'Assel Auezhanova': 'Psychologist — 15,000 KZT / 50 min session',
+    'Valentina Chumudova': 'Nutritionist — 17,300 KZT / 30 min session',
+    'Gulzhan Nurlanova': 'Endocrinologist — 13,000 KZT / 40 min session'
+  };
+  document.getElementById('sheet-name').textContent = name;
+  document.getElementById('sheet-role').textContent = roles[name] || 'Choose your time';
+  selectedTime = null;
+  document.getElementById('confirm-btn').disabled = true;
+  document.getElementById('confirm-btn').style.opacity = '0.4';
+  document.querySelectorAll('#booking-sheet > div:nth-child(4) > div').forEach(function(d) {
+    d.style.borderColor = 'var(--border)';
+    d.style.background = '#fff';
+    d.style.color = 'var(--dark)';
+  });
+  var overlay = document.getElementById('booking-overlay');
+  overlay.style.display = 'flex';
+  setTimeout(function() { document.getElementById('booking-sheet').style.transform = 'translateY(0)'; }, 10);
+}
+
+function selectTime(el, time) {
+  document.querySelectorAll('#booking-sheet > div:nth-child(4) > div').forEach(function(d) {
+    d.style.borderColor = 'var(--border)';
+    d.style.background = '#fff';
+    d.style.color = 'var(--dark)';
+  });
+  el.style.borderColor = 'var(--purple)';
+  el.style.background = 'var(--purple-light)';
+  el.style.color = 'var(--purple)';
+  selectedTime = time;
+  var btn = document.getElementById('confirm-btn');
+  btn.disabled = false;
+  btn.style.opacity = '1';
+}
+
+function confirmBooking() {
+  document.getElementById('booking-sheet').style.transform = 'translateY(100%)';
+  setTimeout(function() {
+    document.getElementById('booking-overlay').style.display = 'none';
+    addChatMessage('ai', 'Your session with ' + currentSpecialist + ' has been booked for ' + selectedTime + '. You will receive a video call link 15 minutes before. Payment of the session fee will be processed via Kaspi Pay. Is there anything you want to prepare for the session?');
+    goTo('chat');
+  }, 300);
+}
+
+function closeBooking() {
+  document.getElementById('booking-sheet').style.transform = 'translateY(100%)';
+  setTimeout(function() { document.getElementById('booking-overlay').style.display = 'none'; }, 300);
+}
+
+function upgradeTap() {
+  addChatMessage('ai', 'Ready to go Premium! You can pay with Kaspi Pay, Halyk Bank, Apple Pay, or Google Pay. The monthly plan is 3,990 KZT and you can cancel anytime within the first 5 days for a full refund. Shall I walk you through the payment steps?');
+  goTo('chat');
+}
+
+function addChatMessage(type, text) {
+  var msgs = document.getElementById('chat-messages');
+  var now = new Date();
+  var time = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  var div = document.createElement('div');
+  div.className = 'msg msg-' + type;
+  div.innerHTML = '<div class="bubble bubble-' + type + '">' + text + '</div><div class="msg-time">' + time + '</div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  var msgs = document.getElementById('chat-messages');
+  var div = document.createElement('div');
+  div.className = 'msg msg-ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = '<div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  var el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function sendChat() {
+  var input = document.getElementById('chat-input');
+  var text = input.value.trim();
+  if (!text || isTyping) return;
+  addChatMessage('user', text);
+  input.value = '';
+  input.style.height = 'auto';
+  isTyping = true;
+  showTyping();
+  var delay = 900 + Math.random() * 800;
+  setTimeout(function() {
+    removeTyping();
+    var response = aiResponses.default[responseIndex % aiResponses.default.length];
+    responseIndex++;
+    addChatMessage('ai', response);
+    isTyping = false;
+  }, delay);
+}
+
+function quickMsg(text) {
+  document.getElementById('chat-input').value = text;
+  sendChat();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+</script>
+</body>
+</html>
